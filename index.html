@@ -1,0 +1,1143 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>테이스팅 아카이브 — 원두 · 술 기록장</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+KR:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'Noto Sans KR', '-apple-system', 'BlinkMacSystemFont', 'sans-serif'],
+          },
+          colors: {
+            paper: '#FAFAF9',
+            surface: '#FFFFFF',
+            borderline: '#E7E5E4',
+            charcoal: '#1C1917',
+            muted: '#78716C',
+            coffee: {
+              DEFAULT: '#7A4B2A',
+              light: '#F4EDE7',
+            },
+            alcohol: {
+              DEFAULT: '#3D5A6C',
+              light: '#EAF0F3',
+            },
+          },
+        },
+      },
+    };
+  </script>
+  <style>
+    body {
+      background-color: #FAFAF9;
+      color: #1C1917;
+      -webkit-font-smoothing: antialiased;
+    }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    input[type='range'] { accent-color: #7A4B2A; }
+    .drop-active {
+      border-color: #1C1917 !important;
+      background-color: #F5F5F4 !important;
+    }
+    .modal-open {
+      animation: fadeIn 0.16s ease-out;
+    }
+    @keyframes fadeIn {
+      from { opacity: 0; transform: translateY(6px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Sticky Editorial Header -->
+  <header class="sticky top-0 z-30 bg-paper/90 backdrop-blur-md border-b border-borderline">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 py-3.5 flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
+      <div class="flex items-center justify-between gap-4">
+        <div class="flex items-baseline gap-2.5">
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-charcoal">테이스팅 아카이브</h1>
+          <span class="hidden sm:inline-block text-[11px] font-medium text-muted">원두 · 술 기록장</span>
+        </div>
+
+        <!-- Mobile Actions -->
+        <div class="flex items-center gap-1.5 lg:hidden">
+          <button id="exportJsonBtnMobile" title="JSON 백업" class="p-2 rounded-full border border-borderline bg-white text-muted hover:text-charcoal transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+          </button>
+          <button id="addBtnMobile" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-charcoal text-white text-xs font-medium hover:bg-neutral-800 transition">
+            + 기록
+          </button>
+        </div>
+      </div>
+
+      <!-- Desktop Stats + Backup + Add -->
+      <div class="flex items-center justify-between lg:justify-end gap-3 sm:gap-4">
+        <div class="flex items-center gap-3 text-xs">
+          <span class="text-muted">전체 <strong id="statTotal" class="text-charcoal font-semibold">0</strong></span>
+          <span class="text-borderline">|</span>
+          <span class="text-coffee">원두 <strong id="statCoffee" class="text-charcoal font-semibold">0</strong></span>
+          <span class="text-borderline">|</span>
+          <span class="text-alcohol">술 <strong id="statAlcohol" class="text-charcoal font-semibold">0</strong></span>
+          <span class="text-borderline hidden sm:inline">|</span>
+          <span class="text-muted hidden sm:inline">평균 <strong id="statAvg" class="text-charcoal font-semibold">0.0</strong></span>
+        </div>
+
+        <div class="hidden lg:flex items-center gap-2">
+          <button id="exportJsonBtn" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-borderline text-xs font-medium text-muted hover:text-charcoal hover:border-charcoal/30 transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"/></svg>
+            백업
+          </button>
+          <label class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-borderline text-xs font-medium text-muted hover:text-charcoal hover:border-charcoal/30 transition cursor-pointer">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5m-13.5-9L12 3m0 0l4.5 4.5M12 3v13.5"/></svg>
+            복원
+            <input id="importJsonInput" type="file" accept="application/json" class="hidden" />
+          </label>
+          <button id="addBtnDesktop" class="inline-flex items-center gap-1.5 px-4 py-1.5 rounded-full bg-charcoal text-white text-xs font-medium hover:bg-neutral-800 transition shadow-sm">
+            + 새 기록
+          </button>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-6 sm:py-8">
+
+    <!-- Filter & Search Bar -->
+    <section class="space-y-3 mb-6">
+      <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-0.5 md:pb-0">
+          <!-- Category Tabs -->
+          <div class="inline-flex p-0.5 rounded-full bg-white border border-borderline shrink-0">
+            <button data-cat="all" class="cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition bg-charcoal text-white">전체</button>
+            <button data-cat="coffee" class="cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition text-muted hover:text-charcoal">원두</button>
+            <button data-cat="alcohol" class="cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition text-muted hover:text-charcoal">술</button>
+          </div>
+
+          <!-- Repurchase Toggle -->
+          <button id="repurchaseToggle" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-borderline bg-white text-muted hover:text-charcoal transition shrink-0">
+            <span class="text-rose-500">♥</span>
+            재구매만 보기
+          </button>
+        </div>
+
+        <!-- Search & Sort -->
+        <div class="flex items-center gap-2 w-full md:w-auto">
+          <div class="relative flex-1 md:w-60">
+            <svg class="w-3.5 h-3.5 text-muted absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-5.197-5.197m0 0A7.5 7.5 0 105.196 5.196a7.5 7.5 0 0010.607 10.607z"/>
+            </svg>
+            <input id="searchInput" type="text" placeholder="제품명, 브랜드, 태그 검색..." class="w-full pl-8 pr-3 py-1.5 rounded-full bg-white border border-borderline text-xs placeholder:text-muted/70 focus:outline-none focus:border-charcoal/40 transition" />
+          </div>
+          <select id="sortSelect" class="px-3 py-1.5 rounded-full bg-white border border-borderline text-xs text-charcoal focus:outline-none focus:border-charcoal/40 cursor-pointer shrink-0">
+            <option value="newest">최신순</option>
+            <option value="rating">평점순</option>
+            <option value="name">이름순</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Tag Filter Chips -->
+      <div id="tagFilterBar" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+    </section>
+
+    <!-- 5-Column Compact Gallery Grid -->
+    <section id="galleryGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-4">
+      <!-- Populated dynamically -->
+    </section>
+
+    <!-- Empty State -->
+    <div id="emptyState" class="hidden flex-col items-center justify-center py-20 text-center">
+      <p class="text-sm font-medium text-charcoal">조건에 맞는 기록이 없습니다.</p>
+      <p class="text-xs text-muted mt-1">필터를 초기화하거나 새로운 기록을 추가해 보세요.</p>
+      <button id="resetFiltersBtn" class="mt-4 px-4 py-1.5 rounded-full border border-borderline bg-white text-xs font-medium text-charcoal hover:bg-neutral-50 transition">
+        필터 초기화
+      </button>
+    </div>
+  </main>
+
+  <!-- Minimal Footer -->
+  <footer class="border-t border-borderline py-5 mt-8">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 flex items-center justify-between text-[11px] text-muted">
+      <span>모든 데이터는 브라우저(localStorage)에 자동 저장됩니다.</span>
+      <span>테이스팅 아카이브</span>
+    </div>
+  </footer>
+
+  <!-- Detail Modal -->
+  <div id="detailModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/40 backdrop-blur-[2px]">
+    <div class="modal-open bg-white rounded-2xl border border-borderline shadow-2xl w-full max-w-xl max-h-[90vh] overflow-y-auto relative">
+      <div id="detailModalContent"></div>
+    </div>
+  </div>
+
+  <!-- Add / Edit Form Modal -->
+  <div id="formModal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-charcoal/40 backdrop-blur-[2px]">
+    <div class="modal-open bg-white rounded-2xl border border-borderline shadow-2xl w-full max-w-xl max-h-[92vh] overflow-y-auto">
+      <div class="sticky top-0 z-10 bg-white/95 backdrop-blur border-b border-borderline px-5 py-3.5 flex items-center justify-between">
+        <h2 id="formModalTitle" class="text-base font-bold text-charcoal">새 기록 추가</h2>
+        <button id="closeFormBtn" type="button" class="p-1.5 rounded-full text-muted hover:bg-neutral-100 hover:text-charcoal transition">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+        </button>
+      </div>
+
+      <form id="entryForm" class="p-5 space-y-5">
+        <input type="hidden" id="entryId" />
+
+        <!-- Category Toggle -->
+        <div class="flex items-center gap-1.5 p-1 rounded-xl bg-paper border border-borderline">
+          <button type="button" data-form-cat="coffee" class="form-cat-btn flex-1 py-1.5 rounded-lg text-xs font-semibold transition bg-white text-coffee shadow-sm">원두 (Coffee)</button>
+          <button type="button" data-form-cat="alcohol" class="form-cat-btn flex-1 py-1.5 rounded-lg text-xs font-semibold transition text-muted hover:text-charcoal">술 (Alcohol)</button>
+        </div>
+
+        <!-- Drag & Drop Photo Upload -->
+        <div id="dropZone" class="relative aspect-[16/9] rounded-xl border border-dashed border-borderline bg-paper overflow-hidden flex items-center justify-center cursor-pointer hover:border-muted transition">
+          <img id="imagePreview" src="" alt="미리보기" class="hidden w-full h-full object-cover" />
+          <div id="imagePlaceholder" class="text-center px-4 text-muted pointer-events-none">
+            <svg class="w-6 h-6 mx-auto mb-1 opacity-60" fill="none" stroke="currentColor" stroke-width="1.5" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 4.5v15m7.5-7.5h-15"/></svg>
+            <p class="text-xs">라벨 / 패키지 사진 올리기 (클릭 또는 드래그)</p>
+            <p class="text-[10px] opacity-70 mt-0.5">업로드 시 자동 압축 저장</p>
+          </div>
+          <button type="button" id="removeImageBtn" class="hidden absolute top-2 right-2 p-1 rounded-full bg-charcoal/70 text-white hover:bg-charcoal transition">
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <input id="imageInput" type="file" accept="image/*" class="hidden" />
+        </div>
+
+        <!-- Common Basic Info -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="sm:col-span-2">
+            <label class="block text-[11px] font-medium text-muted mb-1">제품명 *</label>
+            <input id="fieldName" type="text" required placeholder="예: Piña Colada Co-ferment / Pacific Ale" class="w-full px-3 py-2 rounded-xl border border-borderline text-sm focus:outline-none focus:border-charcoal/50" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-muted mb-1">로스터리 / 브랜드 *</label>
+            <input id="fieldBrand" type="text" required placeholder="예: Seven Seeds / Stone & Wood" class="w-full px-3 py-2 rounded-xl border border-borderline text-sm focus:outline-none focus:border-charcoal/50" />
+          </div>
+          <div>
+            <label class="block text-[11px] font-medium text-muted mb-1">날짜 *</label>
+            <input id="fieldDate" type="date" required class="w-full px-3 py-2 rounded-xl border border-borderline text-sm focus:outline-none focus:border-charcoal/50" />
+          </div>
+        </div>
+
+        <!-- Coffee Specialized Fields (NO extraction recipe) -->
+        <div id="coffeeFields" class="space-y-3.5 pt-3 border-t border-borderline">
+          <h3 class="text-[11px] font-bold text-coffee uppercase tracking-wider">원두 상세 정보</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">원산지 / 농장</label>
+              <input id="fieldOrigin" type="text" placeholder="예: 에티오피아 Bensa" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-coffee" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">가공 방식</label>
+              <input id="fieldProcess" type="text" placeholder="워시드, 내추럴, 코퍼멘티드" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-coffee" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">배전도</label>
+              <select id="fieldRoast" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs bg-white focus:outline-none focus:border-coffee">
+                <option value="라이트">라이트</option>
+                <option value="미디엄 라이트">미디엄 라이트</option>
+                <option value="미디엄">미디엄</option>
+                <option value="미디엄 다크">미디엄 다크</option>
+                <option value="다크">다크</option>
+              </select>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">로스터리 컵 노트</label>
+              <input id="fieldCupNotesRoastery" type="text" placeholder="패키지 공식 노트" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-coffee" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">내가 느낀 노트</label>
+              <input id="fieldCupNotesPersonal" type="text" placeholder="직접 느낀 향미" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-coffee" />
+            </div>
+          </div>
+
+          <!-- Taste Balance Sliders -->
+          <div class="grid grid-cols-2 gap-x-5 gap-y-2.5 p-3.5 rounded-xl bg-paper border border-borderline">
+            <div>
+              <div class="flex justify-between text-[11px] mb-1"><span class="text-muted">산미</span><span id="valAcidity" class="font-semibold text-coffee">3</span></div>
+              <input id="fieldAcidity" type="range" min="1" max="5" value="3" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1"><span class="text-muted">단맛</span><span id="valSweetness" class="font-semibold text-coffee">3</span></div>
+              <input id="fieldSweetness" type="range" min="1" max="5" value="3" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1"><span class="text-muted">바디감</span><span id="valBody" class="font-semibold text-coffee">3</span></div>
+              <input id="fieldBody" type="range" min="1" max="5" value="3" class="w-full" />
+            </div>
+            <div>
+              <div class="flex justify-between text-[11px] mb-1"><span class="text-muted">후미</span><span id="valAftertaste" class="font-semibold text-coffee">3</span></div>
+              <input id="fieldAftertaste" type="range" min="1" max="5" value="3" class="w-full" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Alcohol Specialized Fields (NO nose/palate/finish/pairing) -->
+        <div id="alcoholFields" class="hidden space-y-3.5 pt-3 border-t border-borderline">
+          <h3 class="text-[11px] font-bold text-alcohol uppercase tracking-wider">술 상세 정보</h3>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">주종 (Style)</label>
+              <input id="fieldStyle" type="text" placeholder="페일에일, 사이더, 라들러" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-alcohol" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">도수 (ABV)</label>
+              <input id="fieldAbv" type="text" placeholder="예: 4.4%" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-alcohol" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-medium text-muted mb-1">구매처 / 마신 곳</label>
+              <input id="fieldVenue" type="text" placeholder="예: Dan Murphy's QV" class="w-full px-3 py-2 rounded-xl border border-borderline text-xs focus:outline-none focus:border-alcohol" />
+            </div>
+          </div>
+        </div>
+
+        <!-- Rating & Repurchase -->
+        <div class="flex items-center justify-between gap-4 p-3.5 rounded-xl bg-paper border border-borderline">
+          <div>
+            <label class="block text-[11px] font-medium text-muted mb-1">평점</label>
+            <div id="starSelector" class="flex items-center gap-0.5"></div>
+          </div>
+          <label class="inline-flex items-center gap-2 cursor-pointer select-none">
+            <input id="fieldRepurchase" type="checkbox" class="w-4 h-4 rounded border-borderline accent-charcoal" />
+            <span class="text-xs font-medium text-charcoal">재구매 의사 (♥)</span>
+          </label>
+        </div>
+
+        <!-- One-line Impression -->
+        <div>
+          <label class="block text-[11px] font-medium text-muted mb-1">한 줄 인상 *</label>
+          <input id="fieldMemo" type="text" required placeholder="기억에 남는 향미나 인상을 짧게 적어주세요." class="w-full px-3 py-2 rounded-xl border border-borderline text-sm focus:outline-none focus:border-charcoal/50" />
+        </div>
+
+        <!-- Tags Input -->
+        <div>
+          <label class="block text-[11px] font-medium text-muted mb-1">태그 (Enter 또는 쉼표로 추가)</label>
+          <div class="flex flex-wrap items-center gap-1.5 p-2 rounded-xl border border-borderline bg-white focus-within:border-charcoal/50">
+            <div id="formTagPills" class="flex flex-wrap items-center gap-1.5"></div>
+            <input id="fieldTagInput" type="text" placeholder="예: 라이트, 워시드, 청량함" class="flex-1 min-w-[120px] px-1 py-0.5 text-xs focus:outline-none" />
+          </div>
+        </div>
+
+        <!-- Submit Row -->
+        <div class="flex items-center justify-end gap-2 pt-3 border-t border-borderline">
+          <button type="button" id="cancelFormBtn" class="px-4 py-2 rounded-full border border-borderline text-xs font-medium text-muted hover:text-charcoal transition">취소</button>
+          <button type="submit" class="px-5 py-2 rounded-full bg-charcoal text-white text-xs font-medium hover:bg-neutral-800 transition">저장하기</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="fixed bottom-5 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-full bg-charcoal text-white text-xs font-medium shadow-lg opacity-0 pointer-events-none transition-all duration-200"></div>
+
+  <script>
+    const STORAGE_KEY = 'tasting_archive_5col_v1';
+
+    function makeSquareCover(bg, accent, label, title, sub) {
+      const safeTitle = String(title).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const safeSub = String(sub).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+      const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="500" height="500" viewBox="0 0 500 500">
+        <rect width="500" height="500" fill="${bg}"/>
+        <rect x="28" y="28" width="444" height="444" rx="14" fill="none" stroke="${accent}" stroke-opacity="0.2" stroke-width="2"/>
+        <circle cx="250" cy="195" r="46" fill="${accent}" fill-opacity="0.09"/>
+        <text x="250" y="201" font-family="Inter, sans-serif" font-size="11" font-weight="600" letter-spacing="2" fill="${accent}" text-anchor="middle">${label}</text>
+        <text x="250" y="290" font-family="Inter, sans-serif" font-size="25" font-weight="700" fill="#1C1917" text-anchor="middle">${safeTitle}</text>
+        <text x="250" y="324" font-family="Inter, sans-serif" font-size="15" fill="#78716C" text-anchor="middle">${safeSub}</text>
+      </svg>`;
+      return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
+    }
+
+    // 10 curated sample entries so the 5-column desktop grid displays two balanced rows immediately
+    const SAMPLE_ENTRIES = [
+      {
+        id: 's1',
+        category: 'coffee',
+        name: 'Piña Colada Co-ferment',
+        brand: 'Project Zero',
+        date: '2026-12-19',
+        rating: 5,
+        repurchase: true,
+        tags: ['코퍼멘티드', '라이트', '콜롬비아'],
+        memo: '파인애플과 코코넛의 열대과일 뉘앙스가 선명하게 폭발하는 한 잔.',
+        image: makeSquareCover('#F4EDE7', '#7A4B2A', 'COFFEE', 'Piña Colada', 'Project Zero'),
+        origin: '콜롬비아 Quindío',
+        process: '코퍼멘티드',
+        roast: '라이트',
+        cupNotesRoastery: '파인애플, 코코넛 밀크, 화이트 초콜릿',
+        cupNotesPersonal: '잘 익은 파인애플 주스, 크리미한 후미',
+        balance: { acidity: 4, sweetness: 5, body: 3, aftertaste: 5 },
+      },
+      {
+        id: 's2',
+        category: 'coffee',
+        name: 'Bensa Shantawene',
+        brand: 'Seven Seeds',
+        date: '2026-12-16',
+        rating: 4,
+        repurchase: true,
+        tags: ['워시드', '라이트', '에티오피아'],
+        memo: '자스민 꽃향기와 백도 같은 깨끗하고 화사한 산미.',
+        image: makeSquareCover('#EFE9E1', '#7A4B2A', 'COFFEE', 'Bensa Shantawene', 'Seven Seeds'),
+        origin: '에티오피아 Sidama',
+        process: '워시드',
+        roast: '라이트',
+        cupNotesRoastery: '자스민, 백도, 얼그레이',
+        cupNotesPersonal: '복숭아 홍차처럼 깔끔한 여운',
+        balance: { acidity: 5, sweetness: 4, body: 2, aftertaste: 4 },
+      },
+      {
+        id: 's3',
+        category: 'alcohol',
+        name: 'Pacific Ale',
+        brand: 'Stone & Wood',
+        date: '2026-12-14',
+        rating: 4,
+        repurchase: true,
+        tags: ['페일에일', '청량함', '열대과일'],
+        memo: '패션프루트 향이 가볍고 청량해 주말 오후에 부담 없이 마시기 좋음.',
+        image: makeSquareCover('#EAF0F3', '#3D5A6C', 'PALE ALE', 'Pacific Ale', 'Stone & Wood'),
+        style: '페일에일',
+        abv: '4.4%',
+        venue: "Dan Murphy's QV",
+      },
+      {
+        id: 's4',
+        category: 'coffee',
+        name: 'El Paraíso Lychee',
+        brand: 'Market Lane',
+        date: '2026-12-11',
+        rating: 5,
+        repurchase: true,
+        tags: ['애너로빅', '라이트', '콜롬비아'],
+        memo: '리치와 장미향이 실키한 텍스처로 이어지는 필터 커피.',
+        image: makeSquareCover('#F2EAE4', '#7A4B2A', 'COFFEE', 'El Paraíso', 'Market Lane'),
+        origin: '콜롬비아 Cauca',
+        process: '더블 애너로빅',
+        roast: '라이트',
+        cupNotesRoastery: '리치, 로즈워터, 딸기',
+        cupNotesPersonal: '리치 젤리 같은 선명한 단맛',
+        balance: { acidity: 4, sweetness: 5, body: 3, aftertaste: 5 },
+      },
+      {
+        id: 's5',
+        category: 'alcohol',
+        name: 'Crisp Apple Cider',
+        brand: 'Hills Cider Co.',
+        date: '2026-12-09',
+        rating: 4,
+        repurchase: false,
+        tags: ['사이더', '드라이', '저도수'],
+        memo: '인위적인 단맛 없이 생사과의 상쾌한 산미가 살아있는 사이더.',
+        image: makeSquareCover('#EBF1EE', '#3D5A6C', 'CIDER', 'Apple Cider', 'Hills Cider Co.'),
+        style: '애플 사이더',
+        abv: '5.0%',
+        venue: '멜버른 로컬 바틀샵',
+      },
+      {
+        id: 's6',
+        category: 'alcohol',
+        name: 'Yuzu Radler',
+        brand: 'Stomping Ground',
+        date: '2026-12-07',
+        rating: 4,
+        repurchase: true,
+        tags: ['라들러', '시트러스', '저도수'],
+        memo: '유자 제스트의 상큼함과 낮은 도수가 어우러져 식전주로 딱 좋음.',
+        image: makeSquareCover('#EEF0E9', '#3D5A6C', 'RADLER', 'Yuzu Radler', 'Stomping Ground'),
+        style: '유자 라들러',
+        abv: '3.2%',
+        venue: '콜링우드 브루펍',
+      },
+      {
+        id: 's7',
+        category: 'coffee',
+        name: 'Guji Uraga Natural',
+        brand: 'Proud Mary',
+        date: '2026-12-05',
+        rating: 4,
+        repurchase: false,
+        tags: ['내추럴', '미디엄라이트', '에티오피아'],
+        memo: '블루베리 잼처럼 진한 베리 단맛과 부드러운 바디감.',
+        image: makeSquareCover('#F5ECE6', '#7A4B2A', 'COFFEE', 'Guji Uraga', 'Proud Mary'),
+        origin: '에티오피아 Guji',
+        process: '내추럴',
+        roast: '미디엄 라이트',
+        cupNotesRoastery: '블루베리, 밀크 초콜릿, 라벤더',
+        cupNotesPersonal: '블루베리 타르트 같은 달콤함',
+        balance: { acidity: 3, sweetness: 5, body: 4, aftertaste: 4 },
+      },
+      {
+        id: 's8',
+        category: 'alcohol',
+        name: 'Hazy XPA',
+        brand: 'Balter',
+        date: '2026-12-03',
+        rating: 4,
+        repurchase: true,
+        tags: ['XPA', '열대과일', '홉'],
+        memo: '부드러운 질감과 팡 터지는 열대과일 홉 향의 밸런스가 좋음.',
+        image: makeSquareCover('#E8EFF2', '#3D5A6C', 'XPA', 'Hazy XPA', 'Balter'),
+        style: 'XPA',
+        abv: '5.0%',
+        venue: 'BWS City',
+      },
+      {
+        id: 's9',
+        category: 'coffee',
+        name: 'Huila Pink Bourbon',
+        brand: 'ONA Coffee',
+        date: '2026-12-01',
+        rating: 5,
+        repurchase: true,
+        tags: ['허니', '라이트', '콜롬비아'],
+        memo: '자몽의 상큼함과 꿀 같은 단맛이 우아하게 균형을 이룸.',
+        image: makeSquareCover('#F3ECE4', '#7A4B2A', 'COFFEE', 'Pink Bourbon', 'ONA Coffee'),
+        origin: '콜롬비아 Huila',
+        process: '허니',
+        roast: '라이트',
+        cupNotesRoastery: '자몽, 블러드 오렌지, 아카시아 꿀',
+        cupNotesPersonal: '화사한 시트러스와 긴 단맛',
+        balance: { acidity: 4, sweetness: 5, body: 3, aftertaste: 4 },
+      },
+      {
+        id: 's10',
+        category: 'alcohol',
+        name: 'Ginger Beer',
+        brand: 'Brookvale Union',
+        date: '2026-11-28',
+        rating: 4,
+        repurchase: true,
+        tags: ['진저비어', '저도수', '스파이시'],
+        memo: '알싸한 생강 풍미와 기분 좋은 단맛으로 가볍게 한 캔 하기 좋음.',
+        image: makeSquareCover('#EFECE6', '#3D5A6C', 'GINGER BEER', 'Ginger Beer', 'Brookvale Union'),
+        style: '진저비어',
+        abv: '4.0%',
+        venue: "Dan Murphy's QV",
+      },
+    ];
+
+    let entries = loadEntries();
+    let state = {
+      category: 'all',
+      repurchaseOnly: false,
+      activeTag: null,
+      search: '',
+      sort: 'newest',
+    };
+
+    let formCategory = 'coffee';
+    let formRating = 4;
+    let formTags = [];
+    let formImageData = '';
+
+    const galleryGrid = document.getElementById('galleryGrid');
+    const emptyState = document.getElementById('emptyState');
+    const tagFilterBar = document.getElementById('tagFilterBar');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const repurchaseToggle = document.getElementById('repurchaseToggle');
+    const detailModal = document.getElementById('detailModal');
+    const detailModalContent = document.getElementById('detailModalContent');
+    const formModal = document.getElementById('formModal');
+    const entryForm = document.getElementById('entryForm');
+    const dropZone = document.getElementById('dropZone');
+    const imageInput = document.getElementById('imageInput');
+
+    function loadEntries() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (raw) {
+          const parsed = JSON.parse(raw);
+          if (Array.isArray(parsed)) return parsed;
+        }
+      } catch (e) {
+        console.error(e);
+      }
+      saveEntries(SAMPLE_ENTRIES);
+      return [...SAMPLE_ENTRIES];
+    }
+
+    function saveEntries(data) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(data));
+      } catch (e) {
+        showToast('저장 공간이 부족합니다. 오래된 사진이나 항목을 정리해 주세요.');
+      }
+    }
+
+    function compressImage(file, maxWidth = 800, quality = 0.78) {
+      return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onerror = reject;
+        reader.onload = (ev) => {
+          const img = new Image();
+          img.onerror = reject;
+          img.onload = () => {
+            const scale = Math.min(1, maxWidth / img.width);
+            const canvas = document.createElement('canvas');
+            canvas.width = Math.round(img.width * scale);
+            canvas.height = Math.round(img.height * scale);
+            const ctx = canvas.getContext('2d');
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+            resolve(canvas.toDataURL('image/jpeg', quality));
+          };
+          img.src = ev.target.result;
+        };
+        reader.readAsDataURL(file);
+      });
+    }
+
+    function showToast(msg) {
+      const el = document.getElementById('toast');
+      el.textContent = msg;
+      el.classList.remove('opacity-0', 'pointer-events-none');
+      setTimeout(() => el.classList.add('opacity-0', 'pointer-events-none'), 2200);
+    }
+
+    function esc(str) {
+      return String(str || '').replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[m]));
+    }
+
+    function renderStars(rating, size = 'w-2.5 h-2.5') {
+      let html = '';
+      for (let i = 1; i <= 5; i++) {
+        html += `<svg class="${size} ${i <= rating ? 'text-amber-500' : 'text-stone-200'}" fill="currentColor" viewBox="0 0 20 20">
+          <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+        </svg>`;
+      }
+      return html;
+    }
+
+    function getFallbackImage(entry) {
+      const isCoffee = entry.category === 'coffee';
+      return makeSquareCover(
+        isCoffee ? '#F4EDE7' : '#EAF0F3',
+        isCoffee ? '#7A4B2A' : '#3D5A6C',
+        isCoffee ? 'COFFEE' : 'ALCOHOL',
+        entry.name.slice(0, 18),
+        entry.brand
+      );
+    }
+
+    function renderStats() {
+      const total = entries.length;
+      const coffeeCount = entries.filter(e => e.category === 'coffee').length;
+      const alcoholCount = entries.filter(e => e.category === 'alcohol').length;
+      const avg = total ? (entries.reduce((s, e) => s + Number(e.rating || 0), 0) / total).toFixed(1) : '0.0';
+      document.getElementById('statTotal').textContent = total;
+      document.getElementById('statCoffee').textContent = coffeeCount;
+      document.getElementById('statAlcohol').textContent = alcoholCount;
+      document.getElementById('statAvg').textContent = avg;
+    }
+
+    function renderTagBar() {
+      const scope = entries.filter(e => state.category === 'all' || e.category === state.category);
+      const counts = {};
+      scope.forEach(e => (e.tags || []).forEach(t => { counts[t] = (counts[t] || 0) + 1; }));
+      const tags = Object.keys(counts).sort((a, b) => counts[b] - counts[a]);
+      if (!tags.length) {
+        tagFilterBar.innerHTML = '';
+        return;
+      }
+      let html = `<button data-tag="" class="tag-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${!state.activeTag ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-muted border-borderline hover:text-charcoal'}">전체 태그</button>`;
+      tags.forEach(t => {
+        const active = state.activeTag === t;
+        html += `<button data-tag="${esc(t)}" class="tag-pill shrink-0 px-2.5 py-1 rounded-full text-[11px] font-medium border transition ${active ? 'bg-charcoal text-white border-charcoal' : 'bg-white text-muted border-borderline hover:text-charcoal'}">#${esc(t)}</button>`;
+      });
+      tagFilterBar.innerHTML = html;
+      tagFilterBar.querySelectorAll('.tag-pill').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const val = btn.dataset.tag;
+          state.activeTag = val === '' || state.activeTag === val ? null : val;
+          renderGallery();
+          renderTagBar();
+        });
+      });
+    }
+
+    function getFilteredEntries() {
+      const q = state.search.trim().toLowerCase();
+      return entries
+        .filter(e => {
+          if (state.category !== 'all' && e.category !== state.category) return false;
+          if (state.repurchaseOnly && !e.repurchase) return false;
+          if (state.activeTag && !(e.tags || []).includes(state.activeTag)) return false;
+          if (q) {
+            const hay = [
+              e.name, e.brand, e.memo,
+              e.origin, e.process, e.roast, e.cupNotesRoastery, e.cupNotesPersonal,
+              e.style, e.abv, e.venue,
+              ...(e.tags || [])
+            ].join(' ').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        })
+        .sort((a, b) => {
+          if (state.sort === 'rating') return (b.rating - a.rating) || b.date.localeCompare(a.date);
+          if (state.sort === 'name') return a.name.localeCompare(b.name, 'ko');
+          return b.date.localeCompare(a.date);
+        });
+    }
+
+    function renderGallery() {
+      const list = getFilteredEntries();
+      if (!list.length) {
+        galleryGrid.innerHTML = '';
+        emptyState.classList.remove('hidden');
+        emptyState.classList.add('flex');
+        return;
+      }
+      emptyState.classList.add('hidden');
+      emptyState.classList.remove('flex');
+
+      galleryGrid.innerHTML = list.map(entry => {
+        const isCoffee = entry.category === 'coffee';
+        const src = entry.image || getFallbackImage(entry);
+        return `
+          <article data-id="${entry.id}" class="entry-card group bg-white rounded-xl border border-borderline overflow-hidden hover:shadow-sm hover:border-charcoal/25 transition cursor-pointer flex flex-col">
+            <div class="relative aspect-square bg-paper overflow-hidden">
+              <img src="${src}" alt="${esc(entry.name)}" class="w-full h-full object-cover group-hover:scale-[1.04] transition duration-300" loading="lazy" />
+              <span class="absolute top-2 left-2 px-1.5 py-0.5 rounded-full text-[9px] font-semibold backdrop-blur-sm ${isCoffee ? 'bg-coffee/90 text-white' : 'bg-alcohol/90 text-white'}">
+                ${isCoffee ? '원두' : '술'}
+              </span>
+              ${entry.repurchase ? `<span class="absolute top-2 right-2 w-5 h-5 rounded-full bg-white/95 text-rose-500 flex items-center justify-center text-[10px] shadow-sm" title="재구매 의사">♥</span>` : ''}
+            </div>
+            <div class="p-2.5 flex flex-col flex-1">
+              <p class="text-[10px] font-medium text-muted truncate">${esc(entry.brand)}</p>
+              <h3 class="text-xs font-semibold text-charcoal leading-snug truncate mt-0.5">${esc(entry.name)}</h3>
+              <div class="flex items-center justify-between mt-1.5 pt-1">
+                <div class="flex items-center gap-0.5">${renderStars(entry.rating, 'w-2.5 h-2.5')}</div>
+                <span class="text-[9px] text-muted">${esc(entry.date.slice(2))}</span>
+              </div>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      galleryGrid.querySelectorAll('.entry-card').forEach(card => {
+        card.addEventListener('click', () => openDetailModal(card.dataset.id));
+      });
+    }
+
+    function render() {
+      renderStats();
+      renderTagBar();
+      renderGallery();
+    }
+
+    function openDetailModal(id) {
+      const e = entries.find(item => item.id === id);
+      if (!e) return;
+      const isCoffee = e.category === 'coffee';
+      const src = e.image || getFallbackImage(e);
+
+      const bar = (label, val) => `
+        <div class="flex items-center gap-2.5 text-xs">
+          <span class="w-12 text-muted shrink-0">${label}</span>
+          <div class="flex-1 h-1.5 bg-paper rounded-full overflow-hidden border border-borderline">
+            <div class="h-full bg-coffee rounded-full" style="width:${(val / 5) * 100}%"></div>
+          </div>
+          <span class="w-3 text-right font-semibold text-charcoal">${val}</span>
+        </div>
+      `;
+
+      detailModalContent.innerHTML = `
+        <div class="relative aspect-[16/10] bg-paper overflow-hidden">
+          <img src="${src}" alt="${esc(e.name)}" class="w-full h-full object-cover" />
+          <button id="closeDetailBtn" class="absolute top-3 right-3 p-1.5 rounded-full bg-white/90 text-charcoal hover:bg-white shadow-sm transition">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12"/></svg>
+          </button>
+          <div class="absolute bottom-3 left-3 flex items-center gap-1.5">
+            <span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold ${isCoffee ? 'bg-coffee text-white' : 'bg-alcohol text-white'}">${isCoffee ? '원두' : '술'}</span>
+            ${e.repurchase ? `<span class="px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/95 text-charcoal"><span class="text-rose-500">♥</span> 재구매</span>` : ''}
+          </div>
+        </div>
+
+        <div class="p-5 sm:p-6 space-y-5">
+          <div>
+            <div class="flex items-center justify-between text-xs text-muted mb-1">
+              <span>${esc(e.brand)}</span>
+              <time>${esc(e.date)}</time>
+            </div>
+            <h2 class="text-xl font-bold text-charcoal">${esc(e.name)}</h2>
+            <div class="flex items-center gap-1.5 mt-1.5">
+              <div class="flex items-center gap-0.5">${renderStars(e.rating, 'w-3.5 h-3.5')}</div>
+              <span class="text-xs font-semibold text-charcoal">${e.rating}.0</span>
+            </div>
+            <p class="mt-3 text-sm text-charcoal bg-paper p-3.5 rounded-xl border border-borderline leading-relaxed">"${esc(e.memo)}"</p>
+          </div>
+
+          ${isCoffee ? `
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">원산지/농장</p><p class="font-medium">${esc(e.origin || '-')}</p></div>
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">가공 방식</p><p class="font-medium">${esc(e.process || '-')}</p></div>
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">배전도</p><p class="font-medium">${esc(e.roast || '-')}</p></div>
+            </div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">로스터리 컵 노트</p><p class="font-medium">${esc(e.cupNotesRoastery || '-')}</p></div>
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">내가 느낀 노트</p><p class="font-medium">${esc(e.cupNotesPersonal || '-')}</p></div>
+            </div>
+            <div class="space-y-2 pt-1">
+              <h4 class="text-[10px] font-bold text-muted uppercase tracking-wider">맛 밸런스</h4>
+              ${bar('산미', e.balance?.acidity ?? 3)}
+              ${bar('단맛', e.balance?.sweetness ?? 3)}
+              ${bar('바디감', e.balance?.body ?? 3)}
+              ${bar('후미', e.balance?.aftertaste ?? 3)}
+            </div>
+          ` : `
+            <div class="grid grid-cols-3 gap-2.5 text-xs">
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">주종</p><p class="font-medium">${esc(e.style || '-')}</p></div>
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">도수 (ABV)</p><p class="font-medium">${esc(e.abv || '-')}</p></div>
+              <div class="p-3 rounded-xl border border-borderline"><p class="text-[10px] text-muted mb-0.5">구매처/장소</p><p class="font-medium">${esc(e.venue || '-')}</p></div>
+            </div>
+          `}
+
+          ${(e.tags || []).length ? `
+            <div class="flex flex-wrap gap-1.5">
+              ${e.tags.map(t => `<span class="px-2.5 py-0.5 rounded-full bg-paper border border-borderline text-[11px] text-muted">#${esc(t)}</span>`).join('')}
+            </div>
+          ` : ''}
+
+          <div class="flex items-center justify-between pt-4 border-t border-borderline">
+            <button id="deleteEntryBtn" class="px-3 py-1.5 rounded-full text-xs font-medium text-red-600 hover:bg-red-50 transition">삭제</button>
+            <button id="editEntryBtn" class="px-4 py-1.5 rounded-full bg-charcoal text-white text-xs font-medium hover:bg-neutral-800 transition">수정하기</button>
+          </div>
+        </div>
+      `;
+
+      detailModal.classList.remove('hidden');
+      detailModal.classList.add('flex');
+
+      document.getElementById('closeDetailBtn').addEventListener('click', closeDetailModal);
+      document.getElementById('editEntryBtn').addEventListener('click', () => {
+        closeDetailModal();
+        openFormModal(e);
+      });
+      document.getElementById('deleteEntryBtn').addEventListener('click', () => {
+        entries = entries.filter(item => item.id !== e.id);
+        saveEntries(entries);
+        closeDetailModal();
+        render();
+        showToast('기록이 삭제되었습니다.');
+      });
+    }
+
+    function closeDetailModal() {
+      detailModal.classList.add('hidden');
+      detailModal.classList.remove('flex');
+    }
+
+    function setFormCategory(cat) {
+      formCategory = cat;
+      document.querySelectorAll('.form-cat-btn').forEach(btn => {
+        const active = btn.dataset.formCat === cat;
+        btn.className = active
+          ? `form-cat-btn flex-1 py-1.5 rounded-lg text-xs font-semibold transition bg-white shadow-sm ${cat === 'coffee' ? 'text-coffee' : 'text-alcohol'}`
+          : 'form-cat-btn flex-1 py-1.5 rounded-lg text-xs font-semibold transition text-muted hover:text-charcoal';
+      });
+      document.getElementById('coffeeFields').classList.toggle('hidden', cat !== 'coffee');
+      document.getElementById('alcoholFields').classList.toggle('hidden', cat !== 'alcohol');
+    }
+
+    function renderStarSelector() {
+      const wrap = document.getElementById('starSelector');
+      wrap.innerHTML = [1, 2, 3, 4, 5].map(i => `
+        <button type="button" data-star="${i}" class="star-btn p-0.5 transition hover:scale-110">
+          <svg class="w-5 h-5 ${i <= formRating ? 'text-amber-500' : 'text-stone-300'}" fill="currentColor" viewBox="0 0 20 20">
+            <path d="M9.049 2.927c.3-.921 1.603-.921 1.902 0l1.07 3.292a1 1 0 00.95.69h3.462c.969 0 1.371 1.24.588 1.81l-2.8 2.034a1 1 0 00-.364 1.118l1.07 3.292c.3.921-.755 1.688-1.54 1.118l-2.8-2.034a1 1 0 00-1.175 0l-2.8 2.034c-.784.57-1.838-.197-1.539-1.118l1.07-3.292a1 1 0 00-.364-1.118L2.98 8.72c-.783-.57-.38-1.81.588-1.81h3.461a1 1 0 00.951-.69l1.07-3.292z"/>
+          </svg>
+        </button>
+      `).join('');
+      wrap.querySelectorAll('.star-btn').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formRating = Number(btn.dataset.star);
+          renderStarSelector();
+        });
+      });
+    }
+
+    function renderFormTags() {
+      const wrap = document.getElementById('formTagPills');
+      wrap.innerHTML = formTags.map((t, idx) => `
+        <span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-paper border border-borderline text-[11px] font-medium text-charcoal">
+          #${esc(t)}
+          <button type="button" data-idx="${idx}" class="remove-tag text-muted hover:text-charcoal">&times;</button>
+        </span>
+      `).join('');
+      wrap.querySelectorAll('.remove-tag').forEach(btn => {
+        btn.addEventListener('click', () => {
+          formTags.splice(Number(btn.dataset.idx), 1);
+          renderFormTags();
+        });
+      });
+    }
+
+    function updateImagePreview(src) {
+      formImageData = src || '';
+      const img = document.getElementById('imagePreview');
+      const ph = document.getElementById('imagePlaceholder');
+      const rm = document.getElementById('removeImageBtn');
+      if (src) {
+        img.src = src;
+        img.classList.remove('hidden');
+        ph.classList.add('hidden');
+        rm.classList.remove('hidden');
+      } else {
+        img.src = '';
+        img.classList.add('hidden');
+        ph.classList.remove('hidden');
+        rm.classList.add('hidden');
+      }
+    }
+
+    function openFormModal(entry = null) {
+      entryForm.reset();
+      const today = new Date().toISOString().split('T')[0];
+      if (entry) {
+        document.getElementById('formModalTitle').textContent = '기록 수정';
+        document.getElementById('entryId').value = entry.id;
+        setFormCategory(entry.category);
+        document.getElementById('fieldName').value = entry.name || '';
+        document.getElementById('fieldBrand').value = entry.brand || '';
+        document.getElementById('fieldDate').value = entry.date || today;
+        formRating = entry.rating || 4;
+        document.getElementById('fieldRepurchase').checked = !!entry.repurchase;
+        formTags = [...(entry.tags || [])];
+        document.getElementById('fieldMemo').value = entry.memo || '';
+        updateImagePreview(entry.image || '');
+
+        document.getElementById('fieldOrigin').value = entry.origin || '';
+        document.getElementById('fieldProcess').value = entry.process || '';
+        document.getElementById('fieldRoast').value = entry.roast || '라이트';
+        document.getElementById('fieldCupNotesRoastery').value = entry.cupNotesRoastery || '';
+        document.getElementById('fieldCupNotesPersonal').value = entry.cupNotesPersonal || '';
+        ['Acidity', 'Sweetness', 'Body', 'Aftertaste'].forEach(k => {
+          const val = entry.balance?.[k.toLowerCase()] ?? 3;
+          document.getElementById(`field${k}`).value = val;
+          document.getElementById(`val${k}`).textContent = val;
+        });
+
+        document.getElementById('fieldStyle').value = entry.style || '';
+        document.getElementById('fieldAbv').value = entry.abv || '';
+        document.getElementById('fieldVenue').value = entry.venue || '';
+      } else {
+        document.getElementById('formModalTitle').textContent = '새 기록 추가';
+        document.getElementById('entryId').value = '';
+        setFormCategory(state.category === 'alcohol' ? 'alcohol' : 'coffee');
+        document.getElementById('fieldDate').value = today;
+        formRating = 4;
+        formTags = [];
+        updateImagePreview('');
+        ['Acidity', 'Sweetness', 'Body', 'Aftertaste'].forEach(k => {
+          document.getElementById(`field${k}`).value = 3;
+          document.getElementById(`val${k}`).textContent = 3;
+        });
+      }
+      renderStarSelector();
+      renderFormTags();
+      formModal.classList.remove('hidden');
+      formModal.classList.add('flex');
+    }
+
+    function closeFormModal() {
+      formModal.classList.add('hidden');
+      formModal.classList.remove('flex');
+    }
+
+    async function handleImageFile(file) {
+      if (!file || !file.type.startsWith('image/')) return;
+      try {
+        const compressed = await compressImage(file);
+        updateImagePreview(compressed);
+      } catch {
+        showToast('이미지를 불러올 수 없습니다.');
+      }
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(entries, null, 2)], { type: 'application/json' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `tasting-archive-${new Date().toISOString().split('T')[0]}.json`;
+      a.click();
+      URL.revokeObjectURL(url);
+      showToast('JSON 백업 파일을 내려받았습니다.');
+    }
+
+    // Bindings
+    document.getElementById('addBtnDesktop').addEventListener('click', () => openFormModal());
+    document.getElementById('addBtnMobile').addEventListener('click', () => openFormModal());
+    document.getElementById('closeFormBtn').addEventListener('click', closeFormModal);
+    document.getElementById('cancelFormBtn').addEventListener('click', closeFormModal);
+    detailModal.addEventListener('click', e => { if (e.target === detailModal) closeDetailModal(); });
+    formModal.addEventListener('click', e => { if (e.target === formModal) closeFormModal(); });
+
+    document.querySelectorAll('.cat-tab').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.category = btn.dataset.cat;
+        state.activeTag = null;
+        document.querySelectorAll('.cat-tab').forEach(b => {
+          b.className = b === btn
+            ? 'cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition bg-charcoal text-white'
+            : 'cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition text-muted hover:text-charcoal';
+        });
+        render();
+      });
+    });
+
+    repurchaseToggle.addEventListener('click', () => {
+      state.repurchaseOnly = !state.repurchaseOnly;
+      repurchaseToggle.className = state.repurchaseOnly
+        ? 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-charcoal bg-charcoal text-white transition shrink-0'
+        : 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-borderline bg-white text-muted hover:text-charcoal transition shrink-0';
+      renderGallery();
+    });
+
+    searchInput.addEventListener('input', e => { state.search = e.target.value; renderGallery(); });
+    sortSelect.addEventListener('change', e => { state.sort = e.target.value; renderGallery(); });
+
+    document.getElementById('resetFiltersBtn').addEventListener('click', () => {
+      state = { category: 'all', repurchaseOnly: false, activeTag: null, search: '', sort: 'newest' };
+      searchInput.value = '';
+      sortSelect.value = 'newest';
+      repurchaseToggle.className = 'inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium border border-borderline bg-white text-muted hover:text-charcoal transition shrink-0';
+      document.querySelectorAll('.cat-tab').forEach(b => {
+        b.className = b.dataset.cat === 'all'
+          ? 'cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition bg-charcoal text-white'
+          : 'cat-tab px-3.5 py-1 rounded-full text-xs font-medium transition text-muted hover:text-charcoal';
+      });
+      render();
+    });
+
+    document.querySelectorAll('.form-cat-btn').forEach(btn => {
+      btn.addEventListener('click', () => setFormCategory(btn.dataset.formCat));
+    });
+
+    ['Acidity', 'Sweetness', 'Body', 'Aftertaste'].forEach(k => {
+      document.getElementById(`field${k}`).addEventListener('input', e => {
+        document.getElementById(`val${k}`).textContent = e.target.value;
+      });
+    });
+
+    const tagInput = document.getElementById('fieldTagInput');
+    function commitTag() {
+      const val = tagInput.value.replace(/,/g, '').replace(/^#/, '').trim();
+      if (val && !formTags.includes(val)) {
+        formTags.push(val);
+        renderFormTags();
+      }
+      tagInput.value = '';
+    }
+    tagInput.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ',') { e.preventDefault(); commitTag(); }
+    });
+    tagInput.addEventListener('blur', commitTag);
+
+    dropZone.addEventListener('click', e => {
+      if (e.target.closest('#removeImageBtn')) return;
+      imageInput.click();
+    });
+    imageInput.addEventListener('change', e => handleImageFile(e.target.files[0]));
+    document.getElementById('removeImageBtn').addEventListener('click', e => {
+      e.stopPropagation();
+      imageInput.value = '';
+      updateImagePreview('');
+    });
+    dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('drop-active'); });
+    dropZone.addEventListener('dragleave', () => dropZone.classList.remove('drop-active'));
+    dropZone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropZone.classList.remove('drop-active');
+      handleImageFile(e.dataTransfer.files[0]);
+    });
+
+    entryForm.addEventListener('submit', e => {
+      e.preventDefault();
+      commitTag();
+      const id = document.getElementById('entryId').value;
+      const payload = {
+        id: id || 'e-' + Date.now(),
+        category: formCategory,
+        name: document.getElementById('fieldName').value.trim(),
+        brand: document.getElementById('fieldBrand').value.trim(),
+        date: document.getElementById('fieldDate').value,
+        rating: formRating,
+        repurchase: document.getElementById('fieldRepurchase').checked,
+        tags: [...formTags],
+        memo: document.getElementById('fieldMemo').value.trim(),
+        image: formImageData,
+      };
+
+      if (formCategory === 'coffee') {
+        payload.origin = document.getElementById('fieldOrigin').value.trim();
+        payload.process = document.getElementById('fieldProcess').value.trim();
+        payload.roast = document.getElementById('fieldRoast').value;
+        payload.cupNotesRoastery = document.getElementById('fieldCupNotesRoastery').value.trim();
+        payload.cupNotesPersonal = document.getElementById('fieldCupNotesPersonal').value.trim();
+        payload.balance = {
+          acidity: Number(document.getElementById('fieldAcidity').value),
+          sweetness: Number(document.getElementById('fieldSweetness').value),
+          body: Number(document.getElementById('fieldBody').value),
+          aftertaste: Number(document.getElementById('fieldAftertaste').value),
+        };
+      } else {
+        payload.style = document.getElementById('fieldStyle').value.trim();
+        payload.abv = document.getElementById('fieldAbv').value.trim();
+        payload.venue = document.getElementById('fieldVenue').value.trim();
+      }
+
+      if (id) {
+        const idx = entries.findIndex(item => item.id === id);
+        if (idx > -1) entries[idx] = payload;
+        showToast('기록이 수정되었습니다.');
+      } else {
+        entries.unshift(payload);
+        showToast('새 기록이 저장되었습니다.');
+      }
+      saveEntries(entries);
+      closeFormModal();
+      render();
+    });
+
+    document.getElementById('exportJsonBtn').addEventListener('click', exportJson);
+    document.getElementById('exportJsonBtnMobile').addEventListener('click', exportJson);
+    document.getElementById('importJsonInput').addEventListener('change', e => {
+      const file = e.target.files[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = ev => {
+        try {
+          const imported = JSON.parse(ev.target.result);
+          if (!Array.isArray(imported)) throw new Error('Invalid');
+          entries = imported;
+          saveEntries(entries);
+          render();
+          showToast(`${imported.length}개의 기록을 복원했습니다.`);
+        } catch {
+          showToast('올바른 JSON 백업 파일이 아닙니다.');
+        }
+      };
+      reader.readAsText(file);
+      e.target.value = '';
+    });
+
+    render();
+  </script>
+</body>
+</html>
